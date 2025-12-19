@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Simulación Forense Digital - UNDAC</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-dark: #0a0e27;
+            --primary-blue: #1a237e;
+            --accent-cyan: #00e5ff;
+            --accent-red: #ff1744;
+            --accent-green: #00e676;
+            --text-light: #e8eaf6;
+            --text-muted: #9fa8da;
+            --terminal-bg: #0d1117;
+            --card-bg: rgba(26, 35, 126, 0.3);
+            --glow-cyan: 0 0 20px rgba(0, 229, 255, 0.5);
+            --glow-red: 0 0 20px rgba(255, 23, 68, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a237e 50%, #0a0e27 100%);
+            background-attachment: fixed;
+            color: var(--text-light);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Animated Background Grid */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            background: rgba(10, 14, 39, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            border-radius: 15px;
+            padding: 25px 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            animation: slideDown 0.8s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-cyan) 0%, #fff 50%, var(--accent-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Tab System */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
+        .tab {
+            background: var(--card-bg);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .tab:hover::before {
+            left: 100%;
+        }
+
+        .tab:hover {
+            border-color: var(--accent-cyan);
+            box-shadow: var(--glow-cyan);
+            transform: translateY(-2px);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--primary-blue));
+            border-color: var(--accent-cyan);
+            box-shadow: var(--glow-cyan);
+            font-weight: 600;
+        }
+
+        /* Content Sections */
+        .content-section {
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Terminal Style */
+        .terminal {
+            background: var(--terminal-bg);
+            border: 1px solid var(--accent-cyan);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 50px rgba(0, 229, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .terminal::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0, 229, 255, 0.1) 0%, transparent 70%);
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .terminal-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 229, 255, 0.3);
+            position: relative;
+            z-index: 1;
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-red);
+            box-shadow: 0 0 10px var(--accent-red);
+        }
+
+        .terminal-dot:nth-child(2) {
+            background: #ffc107;
+            box-shadow: 0 0 10px #ffc107;
+        }
+
+        .terminal-dot:nth-child(3) {
+            background: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
+        }
+
+        .terminal-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .terminal-line {
+            margin-bottom: 8px;
+            animation: typewriter 0.5s steps(40);
+        }
+
+        @keyframes typewriter {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+
+        .prompt {
+            color: var(--accent-green);
+        }
+
+        .command {
+            color: var(--accent-cyan);
+        }
+
+        .output {
+            color: var(--text-muted);
+            padding-left: 20px;
+        }
+
+        .error {
+            color: var(--accent-red);
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--accent-cyan);
+            box-shadow: var(--glow-cyan);
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(0, 229, 255, 0.2);
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--primary-blue));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: var(--glow-cyan);
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 40px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(180deg, var(--accent-cyan) 0%, var(--accent-red) 100%);
+            box-shadow: 0 0 10px var(--accent-cyan);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 30px;
+            animation: slideInLeft 0.5s ease-out;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -33px;
+            top: 5px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--accent-cyan);
+            border: 3px solid var(--terminal-bg);
+            box-shadow: 0 0 15px var(--accent-cyan);
+            animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+
+        @keyframes ping {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.3);
+                opacity: 0.5;
+            }
+        }
+
+        .timeline-time {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-cyan);
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .timeline-content {
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        /* Evidence Display */
+        .evidence-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .evidence-item {
+            background: rgba(13, 17, 23, 0.8);
+            border: 1px solid rgba(255, 23, 68, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .evidence-item:hover {
+            border-color: var(--accent-red);
+            box-shadow: var(--glow-red);
+            transform: scale(1.02);
+        }
+
+        .evidence-label {
+            color: var(--accent-red);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .evidence-value {
+            color: var(--text-light);
+            font-family: 'JetBrains Mono', monospace;
+            word-break: break-all;
+        }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--primary-blue));
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 1rem;
+            box-shadow: var(--glow-cyan);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.8);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--accent-red), #c62828);
+            box-shadow: var(--glow-red);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 0 30px rgba(255, 23, 68, 0.8);
+        }
+
+        /* Status Badges */
+        .badge {
+            display: inline-block;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+            margin-right: 10px;
+        }
+
+        .badge-success {
+            background: rgba(0, 230, 118, 0.2);
+            color: var(--accent-green);
+            border: 1px solid var(--accent-green);
+        }
+
+        .badge-danger {
+            background: rgba(255, 23, 68, 0.2);
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+        }
+
+        .badge-warning {
+            background: rgba(255, 193, 7, 0.2);
+            color: #ffc107;
+            border: 1px solid #ffc107;
+        }
+
+        .badge-info {
+            background: rgba(0, 229, 255, 0.2);
+            color: var(--accent-cyan);
+            border: 1px solid var(--accent-cyan);
+        }
+
+        /* Interactive Simulation Controls */
+        .simulation-controls {
+            background: rgba(10, 14, 39, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            background: rgba(13, 17, 23, 0.8);
+            border-radius: 10px;
+            padding: 5px;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            height: 25px;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green));
+            border-radius: 7px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            font-size: 0.85rem;
+            box-shadow: 0 0 20px rgba(0, 229, 255, 0.5);
+        }
+
+        /* Legal Points */
+        .legal-point {
+            background: rgba(255, 23, 68, 0.1);
+            border-left: 4px solid var(--accent-red);
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+        }
+
+        .legal-point-title {
+            color: var(--accent-red);
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        .legal-point-content {
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .evidence-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .simulation-controls {
+                flex-direction: column;
+            }
+        }
+
+        /* Loading Animation */
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(0, 229, 255, 0.3);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔒 Sistema de Simulación Forense Digital</h1>
+            <p class="subtitle">UNDAC - Caso: El Empleado Descontento</p>
+        </header>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab active" onclick="showSection('overview')">📋 Resumen</div>
+            <div class="tab" onclick="showSection('simulation')">▶️ Simulación Interactiva</div>
+            <div class="tab" onclick="showSection('timeline')">⏱️ Línea de Tiempo</div>
+            <div class="tab" onclick="showSection('evidence')">🔍 Evidencia Digital</div>
+            <div class="tab" onclick="showSection('legal')">⚖️ Análisis Legal</div>
+            <div class="tab" onclick="showSection('forensics')">🔬 Análisis Forense</div>
+        </div>
+
+        <!-- Overview Section -->
+        <div id="overview" class="content-section active">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">📊</div>
+                    <div class="card-title">Información del Caso</div>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                    <div>
+                        <strong style="color: var(--accent-cyan);">Perpetrador:</strong><br>
+                        Carlos Mendoza<br>
+                        <span class="badge badge-danger">Ex-empleado</span>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-cyan);">Fecha del Incidente:</strong><br>
+                        15 de diciembre de 2024<br>
+                        <span class="badge badge-warning">23:47 - 00:03 hrs</span>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-cyan);">Datos Comprometidos:</strong><br>
+                        45 registros ejecutivos<br>
+                        <span class="badge badge-danger">2.3 MB</span>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-cyan);">Vector de Ataque:</strong><br>
+                        VPN + Credenciales válidas<br>
+                        <span class="badge badge-info">Acceso autorizado</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">⚠️</div>
+                    <div class="card-title">Contexto del Caso</div>
+                </div>
+                <p style="line-height: 1.8; color: var(--text-light);">
+                    TechCorp S.A. detectó una descarga no autorizada de su base de datos de nóminas ejecutivas. 
+                    El incidente fue perpetrado por Carlos Mendoza, ex-empleado del área de TI cuyo último día 
+                    de trabajo fue el 30 de noviembre de 2024. A pesar de su desvinculación laboral, sus 
+                    credenciales VPN permanecieron activas, permitiéndole acceder al sistema de base de datos 
+                    y extraer información confidencial de salarios de 45 ejecutivos de la empresa.
+                </p>
+                <br>
+                <p style="line-height: 1.8; color: var(--text-light);">
+                    <strong style="color: var(--accent-red);">Particularidad Legal:</strong> Este caso presenta 
+                    un dilema legal único: el acceso fue realizado con credenciales técnicamente "autorizadas" 
+                    (válidas), pero con una finalidad claramente ilícita, configurando múltiples delitos que 
+                    incluyen acceso ilícito, revelación de secretos, y violación de la Ley de Protección de 
+                    Datos Personales.
+                </p>
+            </div>
+        </div>
+
+        <!-- Simulation Section -->
+        <div id="simulation" class="content-section">
+            <div class="simulation-controls">
+                <button class="btn" onclick="startSimulation()">▶️ Iniciar Simulación</button>
+                <button class="btn" onclick="pauseSimulation()">⏸️ Pausar</button>
+                <button class="btn btn-danger" onclick="resetSimulation()">🔄 Reiniciar</button>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar" id="simulationProgress" style="width: 0%;">
+                    <span id="progressText">0%</span>
+                </div>
+            </div>
+
+            <div class="terminal" id="simulationTerminal">
+                <div class="terminal-header">
+                    <span class="terminal-dot"></span>
+                    <span class="terminal-dot"></span>
+                    <span class="terminal-dot"></span>
+                    <span style="margin-left: 10px; font-size: 0.9rem;">Terminal de Simulación - Acceso Remoto</span>
+                </div>
+                <div class="terminal-content" id="terminalContent">
+                    <div class="terminal-line">
+                        <span class="prompt">root@forensics-lab:~$</span> 
+                        <span style="color: var(--text-muted);">Esperando inicio de simulación...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">📈</div>
+                    <div class="card-title">Estado de la Simulación</div>
+                </div>
+                <div id="simulationStatus">
+                    <p style="color: var(--text-muted);">La simulación no ha iniciado. Presiona "Iniciar Simulación" para comenzar.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Timeline Section -->
+        <div id="timeline" class="content-section">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">⏱️</div>
+                    <div class="card-title">Cronología Detallada del Incidente</div>
+                </div>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-time">23:45:12</div>
+                        <div class="timeline-content">
+                            <strong>Conexión VPN establecida</strong><br>
+                            Carlos Mendoza inicia conexión VPN desde IP 190.236.XXX.XXX (su domicilio). 
+                            Protocolo: OpenVPN. Autenticación: LDAP con usuario cmendoza@techcorp.com.pe.
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-time">23:46:34</div>
+                        <div class="timeline-content">
+                            <strong>Acceso al servidor de base de datos</strong><br>
+                            Conexión SSH exitosa al servidor db-prod-01.techcorp.local. Usuario: cmendoza. 
+                            Grupo: DB_Administrators (permisos no revocados).
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-time">23:47:22</div>
+                        <div class="timeline-content">
+                            <strong>Inicio de consultas SQL sospechosas</strong><br>
+                            Primera query ejecutada: <code style="color: var(--accent-cyan);">SELECT * FROM salarios_ejecutivos WHERE year=2024</code>
+                            <br>Resultado: 45 registros extraídos.
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-time">23:52:08</div>
+                        <div class="timeline-content">
+                            <strong>Exportación de datos</strong><br>
+                            Generación de archivo CSV: salarios_2024.csv (2.3 MB). 
+                            Comando: <code style="color: var(--accent-cyan);">COPY salarios_ejecutivos TO '/tmp/salarios_2024.csv' CSV HEADER</code>
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-time">23:58:45</div>
+                        <div class="timeline-content">
+                            <strong>Transferencia SFTP iniciada</strong><br>
+                            Descarga del archivo mediante SFTP hacia dispositivo local. 
+                            Velocidad promedio: 1.2 MB/s. Puerto: 22.
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-time">00:00:12</div>
+                        <div class="timeline-content">
+                            <strong>Transferencia completada</strong><br>
+                            Archivo descargado exitosamente. Integridad verificada (checksum MD5 coincidente).
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-time">00:03:27</div>
+                        <div class="timeline-content">
+                            <strong>Cierre de sesión</strong><br>
+                            Desconexión de SSH y VPN. Limpieza de archivos temporales en servidor. 
+                            La actividad pasa desapercibida hasta la auditoría semanal.
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-time">19/12/2024 - 10:15</div>
+                        <div class="timeline-content">
+                            <strong style="color: var(--accent-green);">Detección del incidente</strong><br>
+                            El equipo de seguridad detecta la anomalía durante auditoría rutinaria de logs. 
+                            Se activa protocolo de respuesta a incidentes.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Evidence Section -->
+        <div id="evidence" class="content-section">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🔍</div>
+                    <div class="card-title">Evidencia Digital Recolectada</div>
+                </div>
+
+                <div class="evidence-grid">
+                    <div class="evidence-item">
+                        <div class="evidence-label">📁 EVIDENCIA #1: Logs VPN</div>
+                        <div class="evidence-value">
+                            <strong>Archivo:</strong> vpn_logs_2024-12-15.log<br>
+                            <strong>Hash SHA-256:</strong><br>
+                            <span style="font-size: 0.75rem;">a3f5c9e8d2b7f4a1c6d9e2f5a8b1c4d7e0f3a6b9c2d5e8f1a4b7c0d3e6f9a2b5</span><br>
+                            <strong>Tamaño:</strong> 142 KB<br>
+                            <strong>Cadena de custodia:</strong> ✅ Verificada
+                        </div>
+                    </div>
+
+                    <div class="evidence-item">
+                        <div class="evidence-label">📁 EVIDENCIA #2: Logs Base de Datos</div>
+                        <div class="evidence-value">
+                            <strong>Archivo:</strong> postgres_audit_2024-12-15.csv<br>
+                            <strong>Hash SHA-256:</strong><br>
+                            <span style="font-size: 0.75rem;">b8d4e2a9c5f1a7d3e6f9b2c5d8e1f4a7b0c3d6e9f2a5b8c1d4e7f0a3b6c9d2e5</span><br>
+                            <strong>Tamaño:</strong> 87 KB<br>
+                            <strong>Cadena de custodia:</strong> ✅ Verificada
+                        </div>
+                    </div>
+
+                    <div class="evidence-item">
+                        <div class="evidence-label">📁 EVIDENCIA #3: Logs SFTP</div>
+                        <div class="evidence-value">
+                            <strong>Archivo:</strong> sftp_transfer_log.txt<br>
+                            <strong>Hash SHA-256:</strong><br>
+                            <span style="font-size: 0.75rem;">c2e7f3b9a4d8e1f5a8b1c4d7e0f3a6b9c2d5e8f1a4b7c0d3e6f9a2b5c8d1e4f7</span><br>
+                            <strong>Tamaño:</strong> 34 KB<br>
+                            <strong>Cadena de custodia:</strong> ✅ Verificada
+                        </div>
+                    </div>
+
+                    <div class="evidence-item">
+                        <div class="evidence-label">📁 EVIDENCIA #4: Captura Forense RAM</div>
+                        <div class="evidence-value">
+                            <strong>Archivo:</strong> server_memory_dump.raw<br>
+                            <strong>Hash SHA-256:</strong><br>
+                            <span style="font-size: 0.75rem;">d5f8a1b4c7e0f3a6b9c2d5e8f1a4b7c0d3e6f9a2b5c8d1e4f7a0b3c6d9e2f5a8</span><br>
+                            <strong>Tamaño:</strong> 16 GB<br>
+                            <strong>Cadena de custodia:</strong> ✅ Verificada
+                        </div>
+                    </div>
+
+                    <div class="evidence-item">
+                        <div class="evidence-label">📁 EVIDENCIA #5: Snapshot Disco Servidor</div>
+                        <div class="evidence-value">
+                            <strong>Archivo:</strong> db-prod-01_snapshot.dd<br>
+                            <strong>Hash SHA-256:</strong><br>
+                            <span style="font-size: 0.75rem;">e8a1b4c7d0e3f6a9b2c5d8e1f4a7b0c3d6e9f2a5b8c1d4e7f0a3b6c9d2e5f8a1</span><br>
+                            <strong>Tamaño:</strong> 500 GB<br>
+                            <strong>Cadena de custodia:</strong> ✅ Verificada
+                        </div>
+                    </div>
+
+                    <div class="evidence-item">
+                        <div class="evidence-label">📁 EVIDENCIA #6: Registro de Accesos</div>
+                        <div class="evidence-value">
+                            <strong>Archivo:</strong> access_control_log.json<br>
+                            <strong>Hash SHA-256:</strong><br>
+                            <span style="font-size: 0.75rem;">f1a4b7c0d3e6f9a2b5c8d1e4f7a0b3c6d9e2f5a8b1c4d7e0f3a6b9c2d5e8f1a4</span><br>
+                            <strong>Tamaño:</strong> 256 KB<br>
+                            <strong>Cadena de custodia:</strong> ✅ Verificada
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="terminal">
+                <div class="terminal-header">
+                    <span class="terminal-dot"></span>
+                    <span class="terminal-dot"></span>
+                    <span class="terminal-dot"></span>
+                    <span style="margin-left: 10px;">Análisis de Evidencia - Herramienta Forense</span>
+                </div>
+                <div class="terminal-content">
+                    <div class="terminal-line">
+                        <span class="prompt">forensics@lab:~$</span> 
+                        <span class="command">sha256sum vpn_logs_2024-12-15.log</span>
+                    </div>
+                    <div class="terminal-line output">
+                        a3f5c9e8d2b7f4a1c6d9e2f5a8b1c4d7e0f3a6b9c2d5e8f1a4b7c0d3e6f9a2b5  vpn_logs_2024-12-15.log
+                    </div>
+                    <div class="terminal-line">
+                        <span class="prompt">forensics@lab:~$</span> 
+                        <span class="command">grep "cmendoza" vpn_logs_2024-12-15.log | head -n 3</span>
+                    </div>
+                    <div class="terminal-line output">
+                        [2024-12-15 23:45:12] INFO: User 'cmendoza@techcorp.com.pe' authenticated successfully
+                    </div>
+                    <div class="terminal-line output">
+                        [2024-12-15 23:45:13] INFO: VPN connection established from 190.236.XXX.XXX
+                    </div>
+                    <div class="terminal-line output">
+                        [2024-12-15 23:45:14] INFO: Assigned IP: 10.10.10.142
+                    </div>
+                    <div class="terminal-line">
+                        <span class="prompt">forensics@lab:~$</span> 
+                        <span class="command">pg_dump_analyzer postgres_audit_2024-12-15.csv</span>
+                    </div>
+                    <div class="terminal-line output">
+                        <span style="color: var(--accent-green);">✓</span> Detected suspicious query at 23:47:22
+                    </div>
+                    <div class="terminal-line output">
+                        <span style="color: var(--accent-green);">✓</span> Query: SELECT * FROM salarios_ejecutivos WHERE year=2024
+                    </div>
+                    <div class="terminal-line output">
+                        <span style="color: var(--accent-red);">!</span> WARNING: Full table extraction detected (45 records)
+                    </div>
+                    <div class="terminal-line">
+                        <span class="prompt">forensics@lab:~$</span> 
+                        <span style="color: var(--accent-cyan);">█</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Legal Section -->
+        <div id="legal" class="content-section">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">⚖️</div>
+                    <div class="card-title">Análisis Legal Completo</div>
+                </div>
+
+                <div class="legal-point">
+                    <div class="legal-point-title">1. ABUSO DE CONFIANZA vs ACCESO NO AUTORIZADO</div>
+                    <div class="legal-point-content">
+                        <strong>Debate jurídico:</strong> ¿Constituye el acceso con credenciales técnicamente válidas 
+                        una "autorización" en el sentido legal?<br><br>
+                        
+                        <strong>Análisis:</strong> Aunque Carlos Mendoza utilizó credenciales que aún estaban activas 
+                        en el sistema, el despido laboral del 30 de noviembre de 2024 revocó implícitamente su 
+                        autorización para acceder a los recursos de la empresa. La autorización técnica (credenciales 
+                        válidas) no equivale a autorización legal cuando:<br>
+                        • La relación laboral ha terminado<br>
+                        • El propósito del acceso no está relacionado con funciones laborales<br>
+                        • Existe intención de causar daño o beneficio ilícito<br><br>
+                        
+                        <strong>Jurisprudencia aplicable:</strong> El Tribunal Constitucional peruano ha establecido 
+                        que la autorización debe entenderse en sentido sustantivo, no meramente técnico (Exp. N° 04493-2008-PHD/TC).
+                    </div>
+                </div>
+
+                <div class="legal-point">
+                    <div class="legal-point-title">2. DELITO DE ACCESO ILÍCITO (Código Penal Art. 207-A)</div>
+                    <div class="legal-point-content">
+                        <strong>Tipificación:</strong> "El que deliberadamente y sin autorización accede a todo o 
+                        parte de un sistema informático, será reprimido con pena privativa de libertad no mayor de 
+                        tres años."<br><br>
+                        
+                        <strong>Elementos configurados:</strong><br>
+                        • <strong>Elemento objetivo:</strong> Acceso efectivo al sistema de base de datos<br>
+                        • <strong>Elemento subjetivo:</strong> Deliberación demostrada por la conexión nocturna y 
+                        extracción específica de datos<br>
+                        • <strong>Ausencia de autorización:</strong> El despido revoca implícitamente el permiso<br><br>
+                        
+                        <strong>Agravante:</strong> El perpetrador tenía conocimiento especializado del sistema por 
+                        su rol anterior como Administrador de Sistemas, configurando la agravante del Art. 207-A 
+                        inciso 3 (abuso de confianza).
+                    </div>
+                </div>
+
+                <div class="legal-point">
+                    <div class="legal-point-title">3. ATENTADO CONTRA LA INTEGRIDAD DE DATOS (Art. 207-B)</div>
+                    <div class="legal-point-content">
+                        <strong>Tipificación:</strong> "El que obtiene datos de un sistema informático sin estar 
+                        autorizado, será reprimido con pena privativa de libertad no menor de tres ni mayor de seis años."<br><br>
+                        
+                        <strong>Configuración:</strong><br>
+                        • Extracción completa de tabla de base de datos (45 registros)<br>
+                        • Transferencia no autorizada mediante SFTP<br>
+                        • Datos altamente sensibles (salarios ejecutivos, DNI, cuentas bancarias)<br><br>
+                        
+                        <strong>Pena:</strong> De 3 a 6 años de prisión, más inhabilitación según Art. 36 del CP.
+                    </div>
+                </div>
+
+                <div class="legal-point">
+                    <div class="legal-point-title">4. VIOLACIÓN DE SECRETOS PROFESIONALES (Art. 165 CP)</div>
+                    <div class="legal-point-content">
+                        <strong>Tipificación:</strong> "El que revela aspectos de la intimidad personal o familiar 
+                        que conociera con motivo del trabajo que presta, será reprimido con pena privativa de libertad 
+                        no mayor de dos años."<br><br>
+                        
+                        <strong>Análisis:</strong> Carlos Mendoza tuvo acceso a información confidencial de salarios 
+                        en virtud de su cargo. La revelación o uso indebido de esta información, incluso después del 
+                        término de la relación laboral, configura este delito.<br><br>
+                        
+                        <strong>Bien jurídico protegido:</strong> La intimidad económica y laboral de los ejecutivos 
+                        afectados.
+                    </div>
+                </div>
+
+                <div class="legal-point">
+                    <div class="legal-point-title">5. LEY DE PROTECCIÓN DE DATOS PERSONALES (Ley N° 29733)</div>
+                    <div class="legal-point-content">
+                        <strong>Infracciones configuradas:</strong><br><br>
+                        
+                        <strong>Art. 13 - Tratamiento ilícito:</strong> El procesamiento de datos personales sin 
+                        consentimiento del titular y sin base legal constituye tratamiento ilícito.<br><br>
+                        
+                        <strong>Art. 17 - Principio de Finalidad:</strong> Los datos fueron tratados para un propósito 
+                        diferente al autorizado (gestión de RRHH vs. uso personal no autorizado).<br><br>
+                        
+                        <strong>Sanciones administrativas:</strong><br>
+                        • Multa de hasta 100 UIT (S/. 500,000)<br>
+                        • Posible clausura temporal o definitiva (si fuera aplicable a persona jurídica)<br>
+                        • Responsabilidad solidaria de la empresa por no revocar accesos
+                    </div>
+                </div>
+
+                <div class="legal-point">
+                    <div class="legal-point-title">6. RESPONSABILIDAD CIVIL EXTRACONTRACTUAL (Art. 1969 CC)</div>
+                    <div class="legal-point-content">
+                        <strong>Daños indemnizables:</strong><br>
+                        • <strong>Daño emergente:</strong> Costos de auditoría forense (aprox. S/. 50,000)<br>
+                        • <strong>Lucro cesante:</strong> Pérdida de confianza comercial, posible fuga de ejecutivos<br>
+                        • <strong>Daño moral:</strong> Afectación a la reputación empresarial<br>
+                        • <strong>Daño a terceros:</strong> Los 45 ejecutivos afectados pueden demandar por violación 
+                        de su intimidad económica<br><br>
+                        
+                        <strong>Monto estimado:</strong> Entre S/. 200,000 a S/. 500,000 considerando todos los rubros.
+                    </div>
+                </div>
+
+                <div class="legal-point">
+                    <div class="legal-point-title">7. CONCURSO DE DELITOS Y PENA APLICABLE</div>
+                    <div class="legal-point-content">
+                        <strong>Concurso real de delitos (Art. 50 CP):</strong> Cuando existen varios delitos 
+                        independientes, se suma las penas hasta el máximo del delito más grave.<br><br>
+                        
+                        <strong>Delitos concurrentes:</strong><br>
+                        • Acceso ilícito: hasta 3 años<br>
+                        • Atentado contra datos: 3 a 6 años<br>
+                        • Violación de secretos: hasta 2 años<br><br>
+                        
+                        <strong>Pena probable:</strong> Entre 4 a 8 años de prisión efectiva, más:<br>
+                        • Inhabilitación para ejercer cargos públicos o de confianza<br>
+                        • Multa administrativa por violación de Ley de Datos Personales<br>
+                        • Reparación civil por daños y perjuicios
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Forensics Section -->
+        <div id="forensics" class="content-section">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🔬</div>
+                    <div class="card-title">Metodología de Análisis Forense</div>
+                </div>
+
+                <h3 style="color: var(--accent-cyan); margin: 20px 0 15px 0;">FASE 1: IDENTIFICACIÓN</h3>
+                <p style="line-height: 1.8; margin-bottom: 20px;">
+                    <strong>Objetivo:</strong> Detectar y documentar el incidente de seguridad.<br><br>
+                    
+                    <strong>Acciones realizadas:</strong><br>
+                    • Revisión de alertas del sistema SIEM (Splunk Enterprise Security)<br>
+                    • Identificación de conexión VPN fuera de horario laboral (23:45 hrs en día no laborable)<br>
+                    • Correlación con base de datos de usuarios dados de baja<br>
+                    • Detección de queries anómalas en base de datos de producción<br>
+                    • Activación del protocolo de respuesta a incidentes
+                </p>
+
+                <h3 style="color: var(--accent-cyan); margin: 20px 0 15px 0;">FASE 2: PRESERVACIÓN</h3>
+                <p style="line-height: 1.8; margin-bottom: 20px;">
+                    <strong>Objetivo:</strong> Asegurar la integridad de la evidencia digital.<br><br>
+                    
+                    <strong>Procedimientos aplicados:</strong><br>
+                    • Captura inmediata de logs en formato write-once (prevenir alteración)<br>
+                    • Generación de hashes criptográficos SHA-256 de cada archivo de evidencia<br>
+                    • Clonación bit-a-bit del disco del servidor afectado<br>
+                    • Captura de memoria RAM del servidor (volatile data)<br>
+                    • Documentación fotográfica del estado físico del servidor<br>
+                    • Establecimiento de cadena de custodia digital según ISO 27037<br><br>
+                    
+                    <strong>Herramientas utilizadas:</strong><br>
+                    • FTK Imager para adquisición de discos<br>
+                    • Volatility Framework para análisis de memoria<br>
+                    • md5sum y sha256sum para hashing<br>
+                    • Wireshark para captura de tráfico de red
+                </p>
+
+                <h3 style="color: var(--accent-cyan); margin: 20px 0 15px 0;">FASE 3: ANÁLISIS</h3>
+                <p style="line-height: 1.8; margin-bottom: 20px;">
+                    <strong>Objetivo:</strong> Reconstruir la secuencia de eventos y identificar al perpetrador.<br><br>
+                    
+                    <strong>Técnicas aplicadas:</strong><br>
+                    • <strong>Análisis de logs:</strong> Correlación temporal de eventos entre firewall VPN, 
+                    servidor de autenticación LDAP, base de datos PostgreSQL y servidor SFTP<br>
+                    • <strong>Timeline reconstruction:</strong> Creación de línea de tiempo precisa con timestamps 
+                    sincronizados (NTP)<br>
+                    • <strong>SQL query analysis:</strong> Revisión de consultas ejecutadas usando pg_audit<br>
+                    • <strong>Network forensics:</strong> Análisis de flujos de red para identificar origen y destino 
+                    de transferencias<br>
+                    • <strong>File analysis:</strong> Identificación del archivo extraído mediante análisis de 
+                    metadatos y hashes<br><br>
+                    
+                    <strong>Hallazgos clave:</strong><br>
+                    • IP de origen coincide con dirección registrada del ex-empleado<br>
+                    • Usuario y contraseña válidos, pero relación laboral terminada<br>
+                    • Patrón de acceso inconsistente con operaciones normales (horario nocturno)<br>
+                    • Query específica para extraer datos sensibles completos
+                </p>
+
+                <h3 style="color: var(--accent-cyan); margin: 20px 0 15px 0;">FASE 4: PRESENTACIÓN</h3>
+                <p style="line-height: 1.8;">
+                    <strong>Objetivo:</strong> Documentar hallazgos de forma clara para uso legal.<br><br>
+                    
+                    <strong>Entregables:</strong><br>
+                    • Informe pericial forense completo<br>
+                    • Cadena de custodia con firmas digitales<br>
+                    • Declaración jurada del perito informático<br>
+                    • Respaldo de toda la evidencia en medios forenses write-once<br>
+                    • Timeline visual del incidente<br>
+                    • Explicación técnica accesible para jueces y fiscales no especializados
+                </p>
+            </div>
+
+            <div class="terminal">
+                <div class="terminal-header">
+                    <span class="terminal-dot"></span>
+                    <span class="terminal-dot"></span>
+                    <span class="terminal-dot"></span>
+                    <span style="margin-left: 10px;">Herramientas Forenses - Análisis Automatizado</span>
+                </div>
+                <div class="terminal-content">
+                    <div class="terminal-line">
+                        <span class="prompt">forensics@lab:~$</span> 
+                        <span class="command">autopsy --case techcorp_incident --analysis full</span>
+                    </div>
+                    <div class="terminal-line output">
+                        <span style="color: var(--accent-green);">✓</span> Loading case: TechCorp Security Incident
+                    </div>
+                    <div class="terminal-line output">
+                        <span style="color: var(--accent-green);">✓</span> Analyzing disk image: db-prod-01_snapshot.dd
+                    </div>
+                    <div class="terminal-line output">
+                        <span style="color: var(--accent-cyan);">[INFO]</span> File system: ext4
+                    </div>
+                    <div class="terminal-line output">
+                        <span style="color: var(--accent-cyan);">[INFO]</span> Total files: 1,248,392
+                    </div>
+                    <div class="terminal-line output">
+                        <span style="color: var(--accent-red);">[ALERT]</span> Suspicious file detected: /tmp/salarios_2024.csv
+                    </div>
+                    <div class="terminal-line output">
+                        <span style="color: var(--accent-red);">[ALERT]</span> File creation time: 2024-12-15 23:52:08
+                    </div>
+                    <div class="terminal-line output">
+                        <span style="color: var(--accent-red);">[ALERT]</span> File deletion time: 2024-12-15 00:02:45
+                    </div>
+                    <div class="terminal-line output">
+                        <span style="color: var(--accent-green);">✓</span> File recovered from unallocated space
+                    </div>
+                    <div class="terminal-line">
+                        <span class="prompt">forensics@lab:~$</span> 
+                        <span class="command">strings salarios_2024.csv | head -n 5</span>
+                    </div>
+                    <div class="terminal-line output">
+                        nombre,cargo,salario_bruto,salario_neto,dni,banco_cuenta
+                    </div>
+                    <div class="terminal-line output">
+                        Juan Pérez García,CEO,S/. 45000,S/. 33750,12345678,BCP-XXXX-XXXX-1234
+                    </div>
+                    <div class="terminal-line output">
+                        María López Torres,CFO,S/. 38000,S/. 28500,87654321,BBVA-XXXX-XXXX-5678
+                    </div>
+                    <div class="terminal-line output">
+                        <span style="color: var(--accent-red);">[REDACTED FOR PRIVACY]</span>
+                    </div>
+                    <div class="terminal-line">
+                        <span class="prompt">forensics@lab:~$</span> 
+                        <span style="color: var(--accent-cyan);">█</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let simulationRunning = false;
+        let simulationPaused = false;
+        let simulationStep = 0;
+        let simulationTimer;
+
+        function showSection(sectionId) {
+            // Hide all sections
+            const sections = document.querySelectorAll('.content-section');
+            sections.forEach(section => section.classList.remove('active'));
+
+            // Remove active class from all tabs
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+
+            // Show selected section
+            document.getElementById(sectionId).classList.add('active');
+
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+
+        const simulationSteps = [
+            {
+                time: '23:45:12',
+                command: 'openvpn --config /etc/openvpn/techcorp.ovpn --auth-user-pass credentials.txt',
+                output: '✓ Connection established\n✓ Assigned IP: 10.10.10.142\n✓ DNS configured',
+                status: 'Conexión VPN establecida desde IP 190.236.XXX.XXX',
+                progress: 15
+            },
+            {
+                time: '23:46:34',
+                command: 'ssh cmendoza@db-prod-01.techcorp.local',
+                output: 'Welcome to Ubuntu 22.04.3 LTS\nLast login: Thu Nov 30 18:45:12 2024 from 10.10.10.25',
+                status: 'Acceso SSH al servidor de base de datos',
+                progress: 30
+            },
+            {
+                time: '23:47:22',
+                command: 'psql -U cmendoza -d rrhh_db',
+                output: 'psql (14.9)\nType "help" for help.',
+                status: 'Conexión a base de datos PostgreSQL',
+                progress: 45
+            },
+            {
+                time: '23:47:35',
+                command: 'SELECT * FROM salarios_ejecutivos WHERE year=2024;',
+                output: '45 rows returned\n\nnombre | cargo | salario_bruto | salario_neto\n-------+-------+--------------+-------------\nJuan P.| CEO   | 45000.00     | 33750.00\n[... 44 more rows ...]',
+                status: 'Consulta SQL ejecutada - 45 registros extraídos',
+                progress: 60
+            },
+            {
+                time: '23:52:08',
+                command: "COPY salarios_ejecutivos TO '/tmp/salarios_2024.csv' CSV HEADER;",
+                output: 'COPY 45',
+                status: 'Datos exportados a archivo CSV',
+                progress: 75
+            },
+            {
+                time: '23:58:45',
+                command: 'sftp cmendoza@sftp.techcorp.local',
+                output: 'Connected to sftp.techcorp.local\nsftp> get /tmp/salarios_2024.csv ~/Downloads/\nFetching /tmp/salarios_2024.csv to ~/Downloads/salarios_2024.csv\n/tmp/salarios_2024.csv                    100% 2.3MB   1.2MB/s   00:02',
+                status: 'Transferencia SFTP completada - Archivo descargado',
+                progress: 90
+            },
+            {
+                time: '00:03:27',
+                command: 'rm /tmp/salarios_2024.csv && exit',
+                output: 'Logout\nConnection to db-prod-01.techcorp.local closed.',
+                status: 'Sesión cerrada - Evidencia borrada del servidor',
+                progress: 100
+            }
+        ];
+
+        function startSimulation() {
+            if (simulationRunning && !simulationPaused) return;
+            
+            if (simulationStep === 0 || simulationStep >= simulationSteps.length) {
+                resetSimulation();
+            }
+            
+            simulationRunning = true;
+            simulationPaused = false;
+            
+            runSimulationStep();
+        }
+
+        function runSimulationStep() {
+            if (!simulationRunning || simulationPaused || simulationStep >= simulationSteps.length) {
+                return;
+            }
+
+            const step = simulationSteps[simulationStep];
+            const terminal = document.getElementById('terminalContent');
+            
+            // Add command
+            const commandLine = document.createElement('div');
+            commandLine.className = 'terminal-line';
+            commandLine.innerHTML = `<span class="prompt">cmendoza@remote:~$</span> <span class="command">${step.command}</span>`;
+            terminal.appendChild(commandLine);
+            
+            // Add output after delay
+            setTimeout(() => {
+                const outputLines = step.output.split('\n');
+                outputLines.forEach(line => {
+                    const outputLine = document.createElement('div');
+                    outputLine.className = 'terminal-line output';
+                    outputLine.textContent = line;
+                    terminal.appendChild(outputLine);
+                });
+                
+                // Update progress bar
+                const progressBar = document.getElementById('simulationProgress');
+                const progressText = document.getElementById('progressText');
+                progressBar.style.width = step.progress + '%';
+                progressText.textContent = step.progress + '%';
+                
+                // Update status
+                const statusDiv = document.getElementById('simulationStatus');
+                statusDiv.innerHTML = `
+                    <div style="margin-bottom: 15px;">
+                        <span class="badge badge-info">PASO ${simulationStep + 1}/${simulationSteps.length}</span>
+                        <span class="badge badge-warning">⏱ ${step.time}</span>
+                    </div>
+                    <p style="color: var(--text-light); font-size: 1.1rem;">${step.status}</p>
+                `;
+                
+                // Scroll terminal to bottom
+                terminal.scrollTop = terminal.scrollHeight;
+                
+                simulationStep++;
+                
+                if (simulationStep < simulationSteps.length) {
+                    simulationTimer = setTimeout(runSimulationStep, 3000);
+                } else {
+                    completeSimulation();
+                }
+            }, 1000);
+        }
+
+        function pauseSimulation() {
+            simulationPaused = true;
+            clearTimeout(simulationTimer);
+        }
+
+        function resetSimulation() {
+            simulationRunning = false;
+            simulationPaused = false;
+            simulationStep = 0;
+            clearTimeout(simulationTimer);
+            
+            const terminal = document.getElementById('terminalContent');
+            terminal.innerHTML = `
+                <div class="terminal-line">
+                    <span class="prompt">root@forensics-lab:~$</span> 
+                    <span style="color: var(--text-muted);">Simulación reiniciada. Presiona "Iniciar Simulación"...</span>
+                </div>
+            `;
+            
+            const progressBar = document.getElementById('simulationProgress');
+            const progressText = document.getElementById('progressText');
+            progressBar.style.width = '0%';
+            progressText.textContent = '0%';
+            
+            const statusDiv = document.getElementById('simulationStatus');
+            statusDiv.innerHTML = '<p style="color: var(--text-muted);">La simulación no ha iniciado. Presiona "Iniciar Simulación" para comenzar.</p>';
+        }
+
+        function completeSimulation() {
+            const statusDiv = document.getElementById('simulationStatus');
+            statusDiv.innerHTML = `
+                <div style="text-align: center; padding: 20px;">
+                    <div style="font-size: 3rem; margin-bottom: 15px;">✅</div>
+                    <h3 style="color: var(--accent-green); margin-bottom: 10px;">Simulación Completada</h3>
+                    <p style="color: var(--text-light);">
+                        El incidente ha sido reconstruido exitosamente. Todos los pasos del ataque 
+                        han sido documentados y la evidencia ha sido preservada siguiendo estándares forenses.
+                    </p>
+                    <div style="margin-top: 20px;">
+                        <span class="badge badge-success">✓ Evidencia recolectada</span>
+                        <span class="badge badge-success">✓ Cadena de custodia verificada</span>
+                        <span class="badge badge-success">✓ Informe generado</span>
+                    </div>
+                </div>
+            `;
+            
+            simulationRunning = false;
+        }
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === ' ') {
+                e.preventDefault();
+                if (simulationRunning && !simulationPaused) {
+                    pauseSimulation();
+                } else {
+                    startSimulation();
+                }
+            }
+            if (e.ctrlKey && e.key === 'r') {
+                e.preventDefault();
+                resetSimulation();
+            }
+        });
+    </script>
+</body>
+</html>
